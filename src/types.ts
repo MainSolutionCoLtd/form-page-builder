@@ -224,9 +224,13 @@ export interface Theme {
 export type ThemeOverrides = Partial<Omit<Theme, "layout">> & { layout?: Partial<ThemeLayout> };
 
 // --- storage adapter (pluggable persistence) ---
+/** Persistence backend for the builder's draft and Templates. Keys are `DRAFT_KEY`, `INDEX_KEY` and `formKey(id)`; values are JSON strings. All three calls may be async or reject (the UI shows an error). */
 export interface StorageAdapter {
+  /** The stored string for `key`, or `null` when there is none. */
   get(key: string): Promise<string | null>;
+  /** Create or overwrite `key`. */
   set(key: string, value: string): Promise<void>;
+  /** Remove `key`; removing a missing key is fine. */
   delete(key: string): Promise<void>;
 }
 
@@ -345,12 +349,17 @@ export interface FormBuilderProps {
   language?: string;
   /** Fires when the user picks a language with the builder's own switcher (not when the `language` prop changes). */
   onLanguageChange?: (code: string) => void;
+  /** Languages the builder offers, `{ code, label }[]` (default EN/JA). Add a code here, then supply its text through `strings` and `chrome`; anything untranslated falls back to English. */
   languages?: LanguageOption[];
+  /** Text end users see in Preview (validation messages, Yes/No, the submitted summary), keyed by language code. Partial is fine: missing keys keep the built-in text. */
   strings?: Record<string, Partial<StringsShape>>;
+  /** The builder's own UI text (buttons, inspector labels, template dialogs), keyed by language code. Partial is fine: missing keys keep the built-in text. */
   chrome?: Record<string, Partial<ChromeShape>>;
   /** Independently toggle UI surfaces on/off — full-featured by default. See `FormBuilderFeatures`. */
   features?: FormBuilderFeatures;
+  /** Where the builder keeps its draft and Templates library. Default: `localStorageAdapter` (browser only). Use `createMemoryStorage()` when your server is the source of truth, or write your own adapter to save through your API. */
   storage?: StorageAdapter;
+  /** Called when a Submit-action Button block in Preview is clicked and validation passes. The package never sends or stores the values itself; for values without a button, use `getValues()` on the ref. */
   onSubmit?: (payload: SubmitPayload) => void;
   /** Seeds the builder with this document on mount instead of the autosaved draft — e.g. a template fetched from your own backend. */
   initialDocument?: FormDocument;
