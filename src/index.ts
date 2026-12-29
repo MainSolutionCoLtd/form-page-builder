@@ -10,6 +10,7 @@ export { DOCUMENT_VERSION } from "./lib/migrate";
 export { compactDocument } from "./lib/compact";
 export { tAny as localizedText } from "./lib/bilingual";
 export { collectDocumentValues, collectDocumentEntries } from "./lib/collectSubmission";
+export { applyDocumentValues } from "./lib/applyValues";
 export { DRAFT_KEY, INDEX_KEY, CLIPBOARD_KEY, formKey, savedFormId } from "./lib/storage/keys";
 export type { FormViewerProps, ViewerDocument, ViewerSection, ViewerField } from "./FormViewer";
 export type { UrlKind } from "./lib/safeUrl";

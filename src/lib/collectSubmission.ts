@@ -14,7 +14,7 @@ export function collectFieldValues(fields: FormField[]): Record<string, unknown>
   return values;
 }
 
-/** Flat fieldId -> raw value across every section of a document — the same shape as `SubmitPayload.all`, without needing a submit button. */
+/** Flat fieldId -> raw value across every section of a document (`applyDocumentValues` is the inverse) — the same shape as `SubmitPayload.all`, without needing a submit button. */
 export function collectDocumentValues(document: Pick<FormDocument, "sections">): Record<string, unknown> {
   return collectFieldValues(document.sections.flatMap((s) => s.fields));
 }

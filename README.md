@@ -320,6 +320,28 @@ ref.current.getEntries("ja");
 // [{ id: "plan", label: "保守種別", value: "ビジネス会員" }, { id: "paid", label: "支払時期", value: "月払い" }]
 ```
 
+#### Storing values only: `applyDocumentValues`
+
+You don't have to store the whole document per record. Keep the layout once (the template: fields, labels, options, theme) and store only `{ fieldId: value }` per record. `applyDocumentValues(template, values)` is the inverse of `collectDocumentValues`: it returns a copy of the template with each value written into the matching field's `defaultValue`, ready for `initialDocument`, `loadDocument()` or `FormViewer`.
+
+```tsx
+// save: values only
+await save({ templateId, values: ref.current.getValues() });
+
+// load: template layout + the record's values
+const filled = applyDocumentValues(template, record.values);
+<FormBuilder initialDocument={filled} />
+```
+
+What it does and doesn't do:
+
+- **Only `defaultValue` changes.** Theme, labels, options, sections and widths come from the template you pass in. Values carry no styling, so a record always renders with the template's current look.
+- **Unknown ids are ignored** (the field was removed from the template). **Fields missing from `values` keep the template's own default** (a field added to the template after the record was saved).
+- **Wrong-shaped values are ignored**: a checkbox group needs `string[]`, a toggle or checkbox needs a boolean, anything else a string (numbers are converted).
+- **Option values aren't validated against `options`.** A radio value the template no longer offers is kept as stored and shows nothing selected.
+- **Content blocks** (paragraph, image, button) are never touched, and the template you pass in is not modified.
+- Round trip: `collectDocumentValues(applyDocumentValues(template, v))` returns `v` for every field that exists in the template.
+
 To show what you saved, hand the same stored document to [`FormViewer`](#showing-a-saved-page-formviewer) — the builder's editor and the public page then draw from one set of block styles:
 
 ```tsx
