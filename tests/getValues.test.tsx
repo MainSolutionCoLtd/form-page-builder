@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import FormBuilder from "../src/FormBuilder";
 import { collectDocumentEntries, collectDocumentValues } from "../src/lib/collectSubmission";
+import { createMemoryStorage } from "./testUtils";
 import type { FormBuilderHandle, FormDocument } from "../src/types";
 
 const base = { hideLabel: false, width: "1/1", verticalAlign: "top", labelPosition: "top", showIcon: false, required: false };
@@ -26,7 +27,7 @@ describe("getValues", () => {
 
   it("is exposed on the ref handle", () => {
     const ref = { current: null as FormBuilderHandle | null };
-    render(<FormBuilder ref={ref} initialDocument={doc} storage={{ get: async () => null, set: async () => {}, remove: async () => {} } as never} />);
+    render(<FormBuilder ref={ref} initialDocument={doc} storage={createMemoryStorage()} />);
     expect(ref.current!.getValues()).toEqual({ name: "Acme", tags: ["a"] });
   });
 
