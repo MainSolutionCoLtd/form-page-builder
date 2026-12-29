@@ -1,6 +1,7 @@
 import type { FormDocument, FormField, ValueEntry } from "../types";
 import { getMeta } from "../constants/fieldTypes";
 import { DEFAULT_STRINGS } from "../i18n/strings";
+import type { StringsShape } from "../i18n/strings";
 import { tAny } from "./bilingual";
 
 /** Raw (not display-formatted) `defaultValue` per non-content field, keyed by field id. */
@@ -19,8 +20,13 @@ export function collectDocumentValues(document: Pick<FormDocument, "sections">):
 }
 
 /** Ordered `{ id, label, value }` per fillable field, ready for a table row or CSV column — no layout or theme. Labels and option text use `language`, falling back like the builder does. */
-export function collectDocumentEntries(document: Pick<FormDocument, "sections">, language = "en"): ValueEntry[] {
-  const yesNo = DEFAULT_STRINGS[language as keyof typeof DEFAULT_STRINGS] || DEFAULT_STRINGS.en;
+export function collectDocumentEntries(
+  document: Pick<FormDocument, "sections">,
+  language = "en",
+  /** Yes/No wording for toggles and checkboxes; defaults to the built-in text for `language`. */
+  strings?: Pick<StringsShape, "yes" | "no">,
+): ValueEntry[] {
+  const yesNo = strings ?? DEFAULT_STRINGS[language as keyof typeof DEFAULT_STRINGS] ?? DEFAULT_STRINGS.en;
   const optionText = (f: any, v: string) => tAny(f.options?.find((o: any) => o.value === v)?.label, language) || v;
   return document.sections.flatMap((s) => s.fields)
     .filter((f) => !getMeta(f.type).isContent)

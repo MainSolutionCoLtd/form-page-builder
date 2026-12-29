@@ -47,4 +47,11 @@ describe("getValues", () => {
       { id: "note", label: "Note", value: "" },
     ]);
   });
+
+  it("uses custom yes/no wording when given", () => {
+    const toggle = { ...doc, sections: [{ ...doc.sections[1], fields: [
+      { id: "on", type: "toggle", label: { en: "On" }, ...base, displayIcon: "Star", defaultValue: false },
+    ] }] } as unknown as FormDocument;
+    expect(collectDocumentEntries(toggle, "en", { yes: "Active", no: "Inactive" })[0].value).toBe("Inactive");
+  });
 });
