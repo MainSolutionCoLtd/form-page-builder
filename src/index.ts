@@ -2,6 +2,7 @@ export { default as FormBuilder, default } from "./FormBuilder";
 export { FormViewer } from "./FormViewer";
 export { defaultSanitizeUrl } from "./lib/safeUrl";
 export { localStorageAdapter } from "./lib/storage/localStorageAdapter";
+export { createMemoryStorage } from "./lib/storage/memoryStorageAdapter";
 export { DEFAULT_THEME } from "./theme/defaultTheme";
 export { DARK_THEME } from "./theme/darkTheme";
 export { serializeTemplate, parseTemplate } from "./lib/template";
