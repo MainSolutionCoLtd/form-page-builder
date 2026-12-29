@@ -54,4 +54,26 @@ describe("getValues", () => {
     ] }] } as unknown as FormDocument;
     expect(collectDocumentEntries(toggle, "en", { yes: "Active", no: "Inactive" })[0].value).toBe("Inactive");
   });
+
+  it("handles odd values without throwing", () => {
+    const odd = { ...doc, sections: [{ ...doc.sections[1], fields: [
+      { id: "stale", type: "radio", label: { en: "Stale" }, ...base, displayIcon: "Circle", defaultValue: "gone",
+        options: [{ label: { en: "A" }, value: "a" }] },
+      { id: "nolabel", type: "input", label: { en: "" }, ...base, displayIcon: "Type", inputType: "text", placeholder: { en: "" }, defaultValue: "x" },
+      { id: "unset", type: "input", label: { en: "Unset" }, ...base, displayIcon: "Type", inputType: "number", placeholder: { en: "" } },
+      { id: "many", type: "checkboxGroup", label: { en: "Many" }, ...base, displayIcon: "ListChecks", defaultValue: ["a", "gone"],
+        options: [{ label: { en: "A" }, value: "a" }] },
+    ] }] } as unknown as FormDocument;
+    expect(collectDocumentEntries(odd, "fr")).toEqual([
+      { id: "stale", label: "Stale", value: "gone" }, // option removed since: keep the stored value
+      { id: "nolabel", label: "nolabel", value: "x" }, // no label anywhere: fall back to the id
+      { id: "unset", label: "Unset", value: "" },
+      { id: "many", label: "Many", value: "A, gone" },
+    ]);
+  });
+
+  it("returns nothing for a document with no fillable fields", () => {
+    expect(collectDocumentEntries({ sections: [] })).toEqual([]);
+    expect(collectDocumentValues({ sections: [] })).toEqual({});
+  });
 });
