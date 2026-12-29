@@ -1,5 +1,31 @@
 # form-page-builder
 
+## 2.7.0
+
+### Minor Changes
+
+- [#24](https://github.com/MainSolutionCoLtd/form-page-builder/pull/24) [`3f89b75`](https://github.com/MainSolutionCoLtd/form-page-builder/commit/3f89b7561cd2369436ac9807e9a730aa04d7c3f0) Thanks [@sabalpoudel](https://github.com/sabalpoudel)! - - **New `applyDocumentValues(document, values)` export**, the inverse of `collectDocumentValues`. Writes a `{ fieldId: value }` object into a template's fields and returns the filled copy, so a host can store the layout once and only values per record. Layout, theme, labels and options always come from the template; unknown ids and wrong-shaped values are ignored, and fields missing from `values` keep the template default.
+
+- [#24](https://github.com/MainSolutionCoLtd/form-page-builder/pull/24) [`1a8ada7`](https://github.com/MainSolutionCoLtd/form-page-builder/commit/1a8ada73af3f80030992688db29354c7ac8d3298) Thanks [@sabalpoudel](https://github.com/sabalpoudel)! - - **New `getValues()` on the ref handle.** Returns a flat `fieldId -> raw value` object for every fillable field, in Build or Preview, without a submit button and without the layout, theme or labels. It matches `SubmitPayload.all`.
+
+  - **New `getEntries(language?)` on the ref handle** and **`collectDocumentEntries(document, language)` export.** An ordered `{ id, label, value }` list with display text (option labels instead of option codes, Yes/No, empty as ""), ready for a table or CSV column.
+  - **New `collectDocumentValues(document)` export** gives the same object from a document you already stored, so a host can build lists or exports from saved records without mounting the builder.
+
+- [#24](https://github.com/MainSolutionCoLtd/form-page-builder/pull/24) [`09f5c74`](https://github.com/MainSolutionCoLtd/form-page-builder/commit/09f5c74d05ce8b214b5f42cc37a61bed3f6c92ae) Thanks [@sabalpoudel](https://github.com/sabalpoudel)! - - **New `localizedText(value, language)` export.** Reads a `LocalizedString` (a title, label or option text) the way the builder does: the language, then `en`, then any translation that has text. Hosts no longer need their own copy of this fallback to show a saved title or label.
+
+- [#24](https://github.com/MainSolutionCoLtd/form-page-builder/pull/24) [`7ac69d4`](https://github.com/MainSolutionCoLtd/form-page-builder/commit/7ac69d4edc533bcfd65f340e86f1830e82891c53) Thanks [@sabalpoudel](https://github.com/sabalpoudel)! - - **New `createMemoryStorage()` export.** A ready-made in-memory `StorageAdapter` for hosts that keep the draft on their own server and don't want the builder to write anything to localStorage. It replaces the hand-written no-op adapter each host had to carry. Every call returns an isolated store.
+
+- [#24](https://github.com/MainSolutionCoLtd/form-page-builder/pull/24) [`1b36493`](https://github.com/MainSolutionCoLtd/form-page-builder/commit/1b3649341965d7af409a062b0b7c8af8edfbbe7b) Thanks [@sabalpoudel](https://github.com/sabalpoudel)! - - **New `features.templates.delete`.** `{ delete: false }` keeps saving and overwriting templates but removes the delete button, for hosts where a role may edit templates yet not remove them. It defaults to following `manage`, so existing setups are unchanged. Hosts no longer need CSS to hide the button.
+
+### Patch Changes
+
+- [#24](https://github.com/MainSolutionCoLtd/form-page-builder/pull/24) [`d7e9956`](https://github.com/MainSolutionCoLtd/form-page-builder/commit/d7e9956289b55f307dd8226c0b38f0e35405d3fb) Thanks [@sabalpoudel](https://github.com/sabalpoudel)! - - **Documentation pass.** The README now opens with a "Which API do I need?" table, and adds a `FormBuilderHandle` reference, a list of every export, seven recipes (landing page, values-only records, tables and CSV, template roles, unsaved-changes warning, moving old records, fill-only forms) and a list of common mistakes. Every prop on `FormBuilderProps` and `StorageAdapter` now has a doc comment in the types.
+
+  - **New live demo example:** "One template, many records" shows `getValues`, `applyDocumentValues` and a CSV export working together.
+  - **`llms.txt` ships in the package** as a short index for tools and AI assistants that read `node_modules`, and the package description and keywords now mention values, CSV and templates.
+
+- [#24](https://github.com/MainSolutionCoLtd/form-page-builder/pull/24) [`ea0abb4`](https://github.com/MainSolutionCoLtd/form-page-builder/commit/ea0abb4a62a57af9ad6e7824965d03292dc99c8c) Thanks [@sabalpoudel](https://github.com/sabalpoudel)! - - **`getEntries()` follows your `strings` override for Yes/No.** A toggle or checkbox now reads with the wording you set in `strings` (for the builder's own language), instead of always using the built-in はい/いいえ or Yes/No. `collectDocumentEntries` takes the same wording as an optional third argument.
+
 ## 2.6.0
 
 ### Minor Changes

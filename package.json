@@ -1,6 +1,6 @@
 {
   "name": "form-page-builder",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Embeddable bilingual drag-and-drop form and page builder for React and Next.js. Builds and previews a JSON form schema (fields, sections, layout blocks), reads typed values as key/value pairs or table rows for CSV export, and fills a template from stored values. Does not send or store submitted data itself.",
   "license": "MIT",
   "author": "MainSolutionCoLtd",
