@@ -83,7 +83,7 @@ Above ~720px wide, Build mode is the usual three-column Palette/Canvas/Inspector
 | `onTemplateChange` | `(change: TemplateChange) => void` | Fires when a template is created (`source: "new"`), overwritten (`"saved"`), applied as the working document (`"applied"`), or deleted (`"deleted"`). `change` is `{ id: string \| null; title: string; source }`. Useful for syncing a host's own state or backend index. |
 | `templateClipboardKey` | `string` | Overrides the localStorage key behind "Copy template" / "Paste template" (default `"form-page-builder:clipboard"`). Instances sharing a key can copy/paste between each other. |
 
-A `ref` on `<FormBuilder />` gives you a `FormBuilderHandle` (`getDocument()` / `loadDocument()` / `exportJson()` / `getTemplate()` / `loadTemplate()` / `markSaved()`) — see "Programmatic integration" and "Copy / paste templates" below.
+A `ref` on `<FormBuilder />` gives you a `FormBuilderHandle` (`getDocument()` / `loadDocument()` / `exportJson()` / `getValues()` / `getTemplate()` / `loadTemplate()` / `markSaved()`) — see "Programmatic integration" and "Copy / paste templates" below.
 
 ### Features: `features`
 
@@ -304,6 +304,20 @@ function BuilderPage() {
   if (!initialDocument) return null;
   return <FormBuilder ref={ref} initialDocument={initialDocument} />;
 }
+```
+
+If you only need what the user typed — for a table, an export or a search index — `getValues()` returns a flat `fieldId -> value` object with no layout, theme or labels (the same shape as `SubmitPayload.all`, but it needs no submit button). For a document you already stored, `collectDocumentValues(document)` gives the same result:
+
+```tsx
+ref.current.getValues();                 // { name: "Acme", plan: "option_2", tags: ["option_1"] }
+collectDocumentValues(storedDocument);   // same shape, from a saved document
+```
+
+For a table or CSV you usually want labels and readable values rather than ids and option codes. `getEntries(language?)` / `collectDocumentEntries(document, language)` return an ordered list with that already resolved:
+
+```tsx
+ref.current.getEntries("ja");
+// [{ id: "plan", label: "保守種別", value: "ビジネス会員" }, { id: "paid", label: "支払時期", value: "月払い" }]
 ```
 
 To show what you saved, hand the same stored document to [`FormViewer`](#showing-a-saved-page-formviewer) — the builder's editor and the public page then draw from one set of block styles:

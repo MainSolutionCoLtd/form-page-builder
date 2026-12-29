@@ -247,6 +247,13 @@ export interface SubmitPayload {
 }
 
 // --- imperative ref handle (programmatic integration) ---
+export interface ValueEntry {
+  id: string;
+  label: string;
+  /** Display text: option labels instead of option values, Yes/No for booleans, "" when empty. */
+  value: string;
+}
+
 export interface FormBuilderHandle {
   /** The current document, fully resolved (same shape as the "View JSON" export). */
   getDocument(): FormDocument;
@@ -254,6 +261,10 @@ export interface FormBuilderHandle {
   loadDocument(doc: FormDocument): void;
   /** Treat the current document as saved: it becomes the baseline `onChange` compares against, and `dirty` goes false. */
   markSaved(): void;
+  /** Flat `fieldId -> raw value` for every fillable field (same shape as `SubmitPayload.all`) — no layout, theme or labels. Works in Build and Preview, without a submit button. */
+  getValues(): Record<string, unknown>;
+  /** Ordered `{ id, label, value }` per fillable field with display text (option labels, Yes/No, "" when empty) — for tables and CSV. `language` defaults to the builder's current one. */
+  getEntries(language?: string): ValueEntry[];
   /** Convenience for `JSON.stringify(getDocument())`. */
   exportJson(): string;
   /** The current document as a portable `FormTemplate` — pass to another builder's `loadTemplate()` or persist it. */
