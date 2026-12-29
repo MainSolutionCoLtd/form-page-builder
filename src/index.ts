@@ -8,6 +8,7 @@ export { DARK_THEME } from "./theme/darkTheme";
 export { serializeTemplate, parseTemplate } from "./lib/template";
 export { DOCUMENT_VERSION } from "./lib/migrate";
 export { compactDocument } from "./lib/compact";
+export { tAny as localizedText } from "./lib/bilingual";
 export { collectDocumentValues, collectDocumentEntries } from "./lib/collectSubmission";
 export { DRAFT_KEY, INDEX_KEY, CLIPBOARD_KEY, formKey, savedFormId } from "./lib/storage/keys";
 export type { FormViewerProps, ViewerDocument, ViewerSection, ViewerField } from "./FormViewer";
