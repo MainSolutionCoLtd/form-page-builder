@@ -4,6 +4,7 @@ import FormBuilder from "../src/FormBuilder";
 import { FormViewer, type ViewerDocument } from "../src/viewer";
 import { DEFAULT_THEME } from "../src/theme/defaultTheme";
 import { DARK_THEME } from "../src/theme/darkTheme";
+import { ValuesPerRecordDemo } from "./valuesDemo";
 import type { FormBuilderHandle, FormDocument, StorageAdapter, SubmitPayload, Theme } from "../src/types";
 
 type UiLang = "en" | "ja";
@@ -223,6 +224,11 @@ const DEMO_STRINGS = {
         description:
           "A landing-page configuration: `fieldTypes` is off, `contentBlocks` allows paragraph, image and button, `submitButtons: false` makes every button a link and `maxImages` caps the images. The page below the builder is `<FormViewer />` — the read-only renderer a public page would use. Edit, press 'Update view', and what you see there is what visitors get (a real host stores `getDocument()` and renders it server-side).",
       },
+      values: {
+        title: "One template, many records (values only)",
+        description:
+          "Store the layout once and only `{ fieldId: value }` per customer. Saving calls `getValues()`; picking a customer rebuilds the form with `applyDocumentValues(template, values)`; the table and CSV below come from `collectDocumentEntries`, which already turns option codes into their labels. Change a value, press Save, and watch the stored JSON and the table update.",
+      },
       viewer: {
         title: "Read-only viewer (FormViewer)",
         description:
@@ -280,6 +286,11 @@ const DEMO_STRINGS = {
         title: "ページビルダー + ビューア",
         description:
           "ランディングページ向けの設定です: fieldTypes はオフ、contentBlocks は段落・画像・ボタンのみ、submitButtons: false で全ボタンをリンクにし、maxImages で画像数を制限しています。ビルダーの下は公開ページが使う読み取り専用レンダラー <FormViewer /> です。編集して「ビューを更新」を押すと、訪問者に表示される内容をそのまま確認できます（実際のホストでは getDocument() を保存し、サーバー側で描画します）。",
+      },
+      values: {
+        title: "1つのテンプレートと複数のレコード（値のみ保存）",
+        description:
+          "レイアウトは1回だけ保存し、取引先ごとには { フィールドID: 値 } だけを保存します。保存は getValues()、取引先の切り替えは applyDocumentValues(template, values) でフォームを再構築し、下の一覧とCSVは collectDocumentEntries（選択肢のコードをラベルに変換済み）から作ります。値を変更して保存すると、保存されるJSONと一覧が更新されます。",
       },
       viewer: {
         title: "読み取り専用ビューア（FormViewer）",
@@ -541,6 +552,10 @@ function DemoApp() {
         </Example>
         <Example id="page-builder-viewer" title={s.examples.pageViewer.title} description={s.examples.pageViewer.description}>
           <PageBuilderWithViewer theme={theme} uiLang={uiLang} dark={dark} />
+        </Example>
+
+        <Example id="values-per-record" title={s.examples.values.title} description={s.examples.values.description}>
+          <ValuesPerRecordDemo theme={theme} uiLang={uiLang} />
         </Example>
 
         <Example id="viewer" title={s.examples.viewer.title} description={s.examples.viewer.description}>

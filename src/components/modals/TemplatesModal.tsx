@@ -10,13 +10,15 @@ export interface TemplatesModalProps {
   currentFormId: string | null;
   /** false = apply-only: no delete, action button reads "Apply". */
   manage: boolean;
+  /** false = no delete button. */
+  canDelete: boolean;
   templateState: "idle" | "loading" | "saving" | "saved" | "error";
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
   onClose: () => void;
 }
 
-export function TemplatesModal({ chrome, savedForms, currentFormId, manage, templateState, onOpen, onDelete, onClose }: TemplatesModalProps) {
+export function TemplatesModal({ chrome, savedForms, currentFormId, manage, canDelete, templateState, onOpen, onDelete, onClose }: TemplatesModalProps) {
   const busy = templateState === "loading";
   const panelRef = useModalA11y<HTMLDivElement>(onClose);
   return (
@@ -37,7 +39,7 @@ export function TemplatesModal({ chrome, savedForms, currentFormId, manage, temp
                   <button type="button" style={styles.ghostBtn} disabled={busy} onClick={() => onOpen(f.id)}>
                     {busy && <Loader2 size={12} className="spin" />} {manage ? chrome.open : chrome.applyTemplate}
                   </button>
-                  {manage && (
+                  {manage && canDelete && (
                     <button type="button" style={{ ...styles.iconBtn, ...styles.iconBtnDanger }} disabled={busy} title={chrome.delete} onClick={() => onDelete(f.id)}><Trash2 size={13} /></button>
                   )}
                 </div>

@@ -10,6 +10,21 @@ Embeddable, bilingual (EN/JA by default, extensible), drag-and-drop form builder
 
 **How the pieces fit:** an author uses `<FormBuilder />` to build a page or form → you read it with `ref.current.getDocument()` and store it wherever you like → visitors see it through `<FormViewer />` (read-only, server-safe). Both draw blocks with the same styles, so the public page matches what the author previewed. Nothing is sent anywhere by the package itself.
 
+## Which API do I need?
+
+| I want to… | Use | Section |
+|---|---|---|
+| Let someone design a form or page | `<FormBuilder />` | [Usage](#usage-react--nextjs), [Props](#props) |
+| Save what they designed, and load it back | `ref.getDocument()` + `initialDocument` / `ref.loadDocument()` | [Programmatic integration](#programmatic-integration) |
+| Show a saved page to visitors (server-safe) | `<FormViewer />` from `form-page-builder/viewer` | [Showing a saved page](#showing-a-saved-page-formviewer) |
+| Fill in a form and keep **only the values** (not the layout) | `ref.getValues()` to save, `applyDocumentValues(template, values)` to load | [Storing values only](#storing-values-only-applydocumentvalues), [Recipe 2](#recipe-2-one-template-many-records-values-only) |
+| Show every record as a table row, or export CSV | `collectDocumentEntries(doc, language)` / `ref.getEntries(language)` | [Recipe 3](#recipe-3-a-table-and-csv-across-all-records) |
+| Hand out company-wide starting points with roles | `features.templates` (`manage`, `delete`, `max`) | [Recipe 4](#recipe-4-company-templates-with-roles) |
+| Keep drafts on my server, or nowhere | `storage` (`createMemoryStorage()` or your own `StorageAdapter`) | [Persistence](#persistence-storageadapter) |
+| Warn about unsaved changes | `onChange({ dirty })` + `ref.markSaved()` | [Props](#props), [Recipe 5](#recipe-5-warn-before-unsaved-edits-are-lost) |
+| Read a saved title, label or option text in a language | `localizedText(value, language)` | [Exports](#api-reference-everything-exported) |
+| Move old stored full documents to values-only | `collectDocumentValues(doc)` | [Recipe 6](#recipe-6-moving-old-records-to-values-only) |
+
 ## Examples
 
 The [live demo](https://mainsolutioncoltd.github.io/form-page-builder/) is a gallery of `<FormBuilder />` configurations and the read-only `<FormViewer />`, each showing a different realistic way to compose `features`/`theme`/`storage`/`initialDocument`/`language` — jump straight to one. Use the demo's header to switch its own text between English and Japanese, and every example except "Branded" (whose theme is locked) between light and dark.
@@ -24,6 +39,7 @@ The [live demo](https://mainsolutioncoltd.github.io/form-page-builder/) is a gal
 | [Localized (French)](https://mainsolutioncoltd.github.io/form-page-builder/#localized) | `language`/`languages`/`strings`/`chrome` — a language beyond the built-in EN/JA, partially translated. |
 | [Template roles](https://mainsolutioncoltd.github.io/form-page-builder/#template-roles) | Two instances sharing one template library — `templates: { manage: true, max: 3 }` (curate) next to `{ manage: false }` (apply-only), plus copy/paste between them. |
 | [Page builder + viewer](https://mainsolutioncoltd.github.io/form-page-builder/#page-builder-viewer) | A landing-page setup: `fieldTypes: false`, `contentBlocks` limited to paragraph/image/button, `submitButtons: false`, `maxImages`, with a live `<FormViewer />` below fed from `getDocument()`. |
+| [One template, many records](https://mainsolutioncoltd.github.io/form-page-builder/#values-per-record) | Values-only storage: `getValues()` on save, `applyDocumentValues` on load, and a table + CSV across customers from `collectDocumentEntries`. |
 | [Read-only viewer](https://mainsolutioncoltd.github.io/form-page-builder/#viewer) | A saved document drawn by `<FormViewer />` alone — follows language and light/dark, columns collapse with the container width (drag the corner to resize). |
 
 The source for all of them lives in [dev/main.tsx](./dev/main.tsx) — `npm run dev` runs the same gallery locally against `src/` directly, and is the fastest way to try a `features`/`theme` combination before wiring it into your app.
@@ -83,7 +99,7 @@ Above ~720px wide, Build mode is the usual three-column Palette/Canvas/Inspector
 | `onTemplateChange` | `(change: TemplateChange) => void` | Fires when a template is created (`source: "new"`), overwritten (`"saved"`), applied as the working document (`"applied"`), or deleted (`"deleted"`). `change` is `{ id: string \| null; title: string; source }`. Useful for syncing a host's own state or backend index. |
 | `templateClipboardKey` | `string` | Overrides the localStorage key behind "Copy template" / "Paste template" (default `"form-page-builder:clipboard"`). Instances sharing a key can copy/paste between each other. |
 
-A `ref` on `<FormBuilder />` gives you a `FormBuilderHandle` (`getDocument()` / `loadDocument()` / `exportJson()` / `getTemplate()` / `loadTemplate()` / `markSaved()`) — see "Programmatic integration" and "Copy / paste templates" below.
+A `ref` on `<FormBuilder />` gives you a `FormBuilderHandle` — see the [handle reference](#the-ref-handle-formbuilderhandle) for all eight methods (`getDocument`, `loadDocument`, `exportJson`, `getValues`, `getEntries`, `getTemplate`, `loadTemplate`, `markSaved`).
 
 ### Features: `features`
 
@@ -115,7 +131,7 @@ Every optional UI surface can be switched on or off independently through one `f
 |---|---|---|---|
 | `naming` | `boolean` | `true` | The editable form-title input in the toolbar. |
 | `formTitle` | `boolean` | `false` | Renders the form title as an `<h2>` heading above the fields in Preview. Off by default — the host app usually shows the form's name in its own chrome, so leave this off to avoid a duplicate. |
-| `templates` | `boolean \| { manage?: boolean; max?: number }` | `true` | The Templates library and the "Save" button. `true` = full library (browse / apply / save / overwrite / delete). `false` = no template UI. `{ manage: false }` = pick-and-apply only: the library lists templates and the user can apply one as a starting point, but can't create, overwrite, or delete them and the "Save" button is hidden. `{ max: n }` caps how many templates can be stored (default 5). |
+| `templates` | `boolean \| { manage?: boolean; delete?: boolean; max?: number }` | `true` | The Templates library and the "Save" button. `true` = full library (browse / apply / save / overwrite / delete). `false` = no template UI. `{ manage: false }` = pick-and-apply only: the library lists templates and the user can apply one as a starting point, but can't create, overwrite, or delete them and the "Save" button is hidden. `{ delete: false }` keeps Save and overwrite but removes the delete button (it follows `manage` when unset, so `manage: false` never deletes). `{ max: n }` caps how many templates can be stored (default 5). |
 | `newForm` | `boolean` | `true` | The "New Form" reset button. |
 | `autosave` | `boolean` | `true` | Autosaving the draft to `storage`. The initial draft *load* always happens regardless — this only gates the write path. |
 | `jsonView` | `boolean` | `true` | The "View JSON" button and modal. |
@@ -220,6 +236,14 @@ interface StorageAdapter {
 }
 ```
 
+Two adapters ship with the package: `localStorageAdapter` (the default; browser only, values compressed) and `createMemoryStorage()` (a fresh in-memory store per call). Use the memory one when your server is the source of truth and the builder should not write anything to the browser, or in tests:
+
+```tsx
+import { FormBuilder, createMemoryStorage } from "form-page-builder";
+
+<FormBuilder storage={createMemoryStorage()} initialDocument={docFromYourServer} features={{ autosave: false }} />;
+```
+
 The adapter is called with three kinds of key, exported so you can route them to your own REST endpoints without hardcoding the strings: `DRAFT_KEY` (the autosaved draft), `INDEX_KEY` (the template list — a JSON `SavedFormMeta[]`), and `formKey(id)` (one saved template). `savedFormId(key)` returns the id for a per-template key, else `null`.
 
 ```tsx
@@ -306,6 +330,42 @@ function BuilderPage() {
 }
 ```
 
+If you only need what the user typed — for a table, an export or a search index — `getValues()` returns a flat `fieldId -> value` object with no layout, theme or labels (the same shape as `SubmitPayload.all`, but it needs no submit button). For a document you already stored, `collectDocumentValues(document)` gives the same result:
+
+```tsx
+ref.current.getValues();                 // { name: "Acme", plan: "option_2", tags: ["option_1"] }
+collectDocumentValues(storedDocument);   // same shape, from a saved document
+```
+
+For a table or CSV you usually want labels and readable values rather than ids and option codes. `getEntries(language?)` / `collectDocumentEntries(document, language)` return an ordered list with that already resolved:
+
+```tsx
+ref.current.getEntries("ja");
+// [{ id: "plan", label: "保守種別", value: "ビジネス会員" }, { id: "paid", label: "支払時期", value: "月払い" }]
+```
+
+#### Storing values only: `applyDocumentValues`
+
+You don't have to store the whole document per record. Keep the layout once (the template: fields, labels, options, theme) and store only `{ fieldId: value }` per record. `applyDocumentValues(template, values)` is the inverse of `collectDocumentValues`: it returns a copy of the template with each value written into the matching field's `defaultValue`, ready for `initialDocument`, `loadDocument()` or `FormViewer`.
+
+```tsx
+// save: values only
+await save({ templateId, values: ref.current.getValues() });
+
+// load: template layout + the record's values
+const filled = applyDocumentValues(template, record.values);
+<FormBuilder initialDocument={filled} />
+```
+
+What it does and doesn't do:
+
+- **Only `defaultValue` changes.** Theme, labels, options, sections and widths come from the template you pass in. Values carry no styling, so a record always renders with the template's current look.
+- **Unknown ids are ignored** (the field was removed from the template). **Fields missing from `values` keep the template's own default** (a field added to the template after the record was saved).
+- **Wrong-shaped values are ignored**: a checkbox group needs `string[]`, a toggle or checkbox needs a boolean, anything else a string (numbers are converted).
+- **Option values aren't validated against `options`.** A radio value the template no longer offers is kept as stored and shows nothing selected.
+- **Content blocks** (paragraph, image, button) are never touched, and the template you pass in is not modified.
+- Round trip: `collectDocumentValues(applyDocumentValues(template, v))` returns `v` for every field that exists in the template.
+
 To show what you saved, hand the same stored document to [`FormViewer`](#showing-a-saved-page-formviewer) — the builder's editor and the public page then draw from one set of block styles:
 
 ```tsx
@@ -387,6 +447,219 @@ Import from `form-page-builder/viewer` in server components: that bundle has no 
 | `as`, `className`, `style` | `div` | Wrapper element and root styling. `style` can override padding/background. |
 
 Columns (1/3, 1/2, 2/3, full) collapse by the width of the container via CSS container queries, so it behaves in a narrow sidebar as well as on a phone.
+
+## The ref handle: `FormBuilderHandle`
+
+Pass a `ref` to `<FormBuilder />` to read or replace its content from your own code, without a submit button.
+
+```tsx
+const ref = useRef<FormBuilderHandle>(null);
+<FormBuilder ref={ref} />;
+```
+
+| Method | Returns | Use it to |
+|---|---|---|
+| `getDocument()` | `FormDocument` | Save the whole page or form: layout, theme, labels, options **and** the typed values (in each field's `defaultValue`). |
+| `exportJson()` | `string` | Same as `JSON.stringify(getDocument())`. |
+| `loadDocument(doc)` | `void` | Replace the working document, for example one fetched from your server. Older document shapes are migrated. |
+| `getValues()` | `Record<string, unknown>` | Only what was typed: `{ fieldId: rawValue }`. No layout, theme or labels. Checkbox groups give `string[]`, toggles and checkboxes give `boolean`, everything else a string. |
+| `getEntries(language?)` | `{ id, label, value }[]` | A readable, ordered list for tables and CSV: the field's label, and the value as display text (option labels instead of option codes, Yes/No for booleans, `""` when empty). `language` defaults to the builder's current one. |
+| `getTemplate()` | `FormTemplate` | The portable `{ __fpb: "template", v, document }` envelope used by copy/paste. |
+| `loadTemplate(input)` | `boolean` | Load a `FormTemplate`, its JSON, or bare document JSON. `false` if it can't be parsed. |
+| `markSaved()` | `void` | Tell the builder the current document is saved, so `onChange` reports `dirty: false`. |
+
+`getDocument()` is for **layouts**; `getValues()` and `getEntries()` are for **data**. A rule of thumb: if you would store it once per template, use `getDocument()`; if you would store it once per customer, order or submission, use `getValues()`.
+
+## API reference: everything exported
+
+Everything below is importable from `"form-page-builder"` unless a different path is shown.
+
+**Components**
+
+| Export | What it is |
+|---|---|
+| `FormBuilder` (also the default export) | The editor and preview widget. Props: see [Props](#props) and [Features](#features-features). |
+| `FormViewer` | Read-only renderer for a saved document. Also importable from `"form-page-builder/viewer"`, a server-safe entry with no editor code and no `"use client"`. |
+
+**Reading and writing values** (all pure functions; none modify their input)
+
+| Export | Signature | What it does |
+|---|---|---|
+| `collectDocumentValues` | `(document) => Record<string, unknown>` | `{ fieldId: rawValue }` across all sections. The stored form of a record. |
+| `collectDocumentEntries` | `(document, language?, strings?) => { id, label, value }[]` | Ordered, display-ready rows for tables and CSV. `strings` overrides the Yes/No wording. |
+| `applyDocumentValues` | `(document, values) => FormDocument` | Fills a template with a `{ fieldId: value }` object. The inverse of `collectDocumentValues`. |
+| `localizedText` | `(value, language) => string` | Reads a `LocalizedString` the way the builder does: the language, then `en`, then any text. |
+
+**Documents and templates**
+
+| Export | What it is |
+|---|---|
+| `serializeTemplate(doc)` / `parseTemplate(json)` | Wrap a document into the portable template JSON, and read it back. `parseTemplate` also accepts bare "View JSON" output and returns `null` for anything else. |
+| `compactDocument(doc)` | A smaller copy of a document with default-valued props removed. Loading it again (through `initialDocument` or `loadDocument`) restores the same form. |
+| `DOCUMENT_VERSION` | The current document format number. Older documents are migrated on load. |
+| `DEFAULT_THEME`, `DARK_THEME` | The built-in themes. Pass your own colors with the `theme` prop. |
+| `defaultSanitizeUrl` | The link filter the viewer uses; reuse it for your own links. |
+
+**Storage**
+
+| Export | What it is |
+|---|---|
+| `localStorageAdapter` | The default `StorageAdapter` (browser only). |
+| `createMemoryStorage()` | A fresh in-memory `StorageAdapter`. |
+| `DRAFT_KEY`, `INDEX_KEY`, `CLIPBOARD_KEY`, `formKey(id)`, `savedFormId(key)` | The keys an adapter receives, so a custom adapter doesn't hardcode strings. |
+
+**Types:** `FormBuilderProps`, `FormBuilderFeatures`, `FormBuilderHandle`, `FormDocument`, `Section`, `FormField` (and one type per field: `InputField`, `TextareaField`, `SelectField`, `RadioField`, `CheckboxGroupField`, `CheckboxField`, `ToggleField`, `ParagraphField`, `ImageField`), `Option`, `LocalizedString`, `ValueEntry`, `SubmitPayload`, `StorageAdapter`, `SavedFormMeta`, `FormTemplate`, `TemplateChange`, `Theme`, `ThemeOverrides`, `ThemeLayout`, `LanguageOption`, `StringsShape`, `ChromeShape`, `ImageUploadContext`, `FormViewerProps`, `ViewerDocument`.
+
+**Shape of a document** (what `getDocument()` returns and `initialDocument` accepts):
+
+```ts
+{
+  version: 5,
+  title: { en: "Maintenance info", ja: "保守情報" },
+  theme: DEFAULT_THEME, themeOverrides: {},
+  sections: [{
+    id: "s1", title: { en: "" }, background: "", collapsed: false,
+    fields: [
+      { id: "plan", type: "select", label: { en: "Plan", ja: "保守種別" },
+        options: [{ label: { en: "Business", ja: "ビジネス会員" }, value: "business" }],
+        defaultValue: "business", required: false, /* width, labelPosition, … */ },
+    ],
+  }],
+}
+```
+
+- `fields[].id` is the **key** everything else uses (`getValues`, `applyDocumentValues`, `getEntries`). It stays the same when a label is renamed, so store values by id, never by label.
+- A field's typed value is its `defaultValue`. That is why a saved document carries the values, and why `applyDocumentValues` only has to set `defaultValue`.
+- Content blocks (`paragraph`, `image`, `button`) hold no value and are skipped by every values function.
+
+## Recipes
+
+### Recipe 1: a landing page or content page
+
+Build with `<FormBuilder />`, store `getDocument()`, draw it with `<FormViewer />`.
+
+```tsx
+// Editor (client)
+<FormBuilder ref={ref} initialDocument={saved}
+  features={{ fieldTypes: false, contentBlocks: ["paragraph", "image", "button"], submitButtons: false, templates: false, autosave: false }}
+  storage={createMemoryStorage()} />
+await save(ref.current!.getDocument()); ref.current!.markSaved();
+
+// Public page (server component)
+import { FormViewer } from "form-page-builder/viewer";
+<FormViewer document={await load(slug)} language="en" titleDisplay="auto" />
+```
+
+Live: [Page builder + viewer](https://mainsolutioncoltd.github.io/form-page-builder/#page-builder-viewer).
+
+### Recipe 2: one template, many records (values only)
+
+You want each customer, order or ticket to fill in the same form, and you want to store only what they typed. Store the **layout once** (the template) and **values per record**.
+
+```tsx
+// Admin side: the template is a document. Save it once.
+await saveTemplate(templateId, ref.current!.getDocument());
+
+// Record side: lock the layout, let the user fill it in, save only the values.
+const filled = applyDocumentValues(template, record?.values ?? {});
+<FormBuilder
+  ref={ref}
+  initialDocument={filled}
+  initialMode="preview"
+  storage={createMemoryStorage()}
+  features={{ previewMode: false, templates: false, newForm: false, autosave: false, naming: false,
+              contentBlocks: false, fieldTypes: false, sections: false, dragReorder: false }}
+/>;
+await saveRecord({ templateId, clientId, values: ref.current!.getValues() });
+ref.current!.markSaved();
+```
+
+Why this design:
+
+- **A template change reaches every record.** Rename a label, add an option or restyle the form, and all records show it on next load, because layout is not copied into each record.
+- **Small, queryable records.** `{ "plan": "business", "amount": "3500" }` can be indexed, filtered and joined by your backend. A whole document cannot.
+- **Safe when the template drifts.** Values for a field removed from the template are ignored, and a field added later keeps the template's default. See [the rules](#storing-values-only-applydocumentvalues).
+
+Live: [One template, many records](https://mainsolutioncoltd.github.io/form-page-builder/#values-per-record).
+
+### Recipe 3: a table and CSV across all records
+
+`collectDocumentEntries` gives labels for the header and display text for the cells. Build the header from the **template** and the cells from each record, so every row has the same columns.
+
+```tsx
+const header = collectDocumentEntries(template, "ja").map((e) => e.label);     // ["保守種別", "支払時期", …]
+const rows = records.map((r) =>
+  collectDocumentEntries(applyDocumentValues(template, r.values), "ja").map((e) => e.value)); // ["ビジネス会員", "月払い", …]
+```
+
+- **Option codes become labels** (`"business"` → `ビジネス会員`), so the table and the CSV are readable.
+- **Checkbox groups** join with `", "`, which is a comma: quote CSV cells (a `"` around any cell containing `,` `"` or a newline).
+- **Spreadsheet formulas.** A cell that starts with `=`, `+`, `-` or `@` runs as a formula when opened in Excel. If the values come from users, prefix such cells with `'` before writing the CSV.
+- **Excel and Japanese.** Start the CSV with a byte-order mark (`"\ufeff"`) so Excel reads UTF-8.
+- **Across all customers**, your backend has to return every record (paged). A browser only has the records it loaded.
+
+### Recipe 4: company templates with roles
+
+Several screens share one template library: one screen curates, the rest only pick.
+
+```tsx
+// Settings screen: curate, up to 5, no deleting without the right permission
+<FormBuilder features={{ templates: { manage: true, delete: canDelete, max: 5 } }} storage={companyStorage} />
+
+// Everywhere else: pick one and edit a copy
+<FormBuilder features={{ templates: { manage: false } }} storage={companyStorage} />
+```
+
+`manage: false` hides Save and Delete and turns "Open" into "Apply". `delete: false` keeps Save and overwrite but hides only the delete button. Hiding buttons is not security: enforce permissions in your backend as well. Live: [Template roles](https://mainsolutioncoltd.github.io/form-page-builder/#template-roles).
+
+### Recipe 5: warn before unsaved edits are lost
+
+```tsx
+const [dirty, setDirty] = useState(false);
+<FormBuilder ref={ref} onChange={({ dirty }) => setDirty(dirty)} />;
+
+async function save() {
+  await api.save(ref.current!.getDocument());
+  ref.current!.markSaved();      // dirty goes false
+}
+useEffect(() => {                // leaving the page
+  if (!dirty) return;
+  const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+  window.addEventListener("beforeunload", warn);
+  return () => window.removeEventListener("beforeunload", warn);
+}, [dirty]);
+```
+
+`onChange` is not fired for the initial load. After `loadTemplate()` the baseline is the document before the load, so `dirty` may read `true` until the next `markSaved()`.
+
+### Recipe 6: moving old records to values-only
+
+If you already store whole documents per record, convert them without a big-bang migration: read both shapes, write the new one.
+
+```ts
+const doc = record.values
+  ? applyDocumentValues(template, record.values)   // new record
+  : parseTemplate(record.data) ?? template;         // old record: it carries its own layout
+
+// Optional one-time backfill
+const values = collectDocumentValues(parseTemplate(record.data)!);
+```
+
+Prefer `values` when a record has both. Old records keep their own layout until they are saved again; after that they follow the template.
+
+### Recipe 7: a form that is only filled in (no designing)
+
+Lock the structure with `initialDocument` and the allowlists, open in Preview, and read the answers either from a **Submit button** (`onSubmit`) or from your own Save button (`getValues()`). See [Handling submissions](#handling-submissions-onsubmit) and the [Locked-structure demo](https://mainsolutioncoltd.github.io/form-page-builder/#locked-structure).
+
+## Gotchas
+
+- **The package never sends or stores your data.** `onSubmit`, `getValues()` and `getDocument()` hand it to you; saving is your code.
+- **`getValues()` is keyed by field id, not label.** Labels are for display only and can be edited; ids are stable.
+- **Option fields store the option's `value`, not its label.** Use `getEntries()` (or `collectDocumentEntries`) when you want the label.
+- **A document's `defaultValue` is both the default and the typed value.** A filled document and a template are the same shape; only the values differ.
+- **Remount to switch records.** Give the builder a `key` (for example the record id) when `initialDocument` changes, or call `loadDocument()`. `initialDocument` is read on mount.
+- **Layout language.** A label written in only one language still shows in the other (it falls back to `en`, then to any text), so single-language forms never show blank labels.
+- **Hidden does not mean secure.** `features` toggles UI, not permissions.
 
 ## Using in a plain HTML page (no bundler)
 

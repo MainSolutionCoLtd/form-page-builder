@@ -1,0 +1,41 @@
+# form-page-builder
+
+> Embeddable bilingual (EN/JA, extensible) drag-and-drop form and page builder for React and Next.js. It builds and previews a JSON document (sections, fields, layout blocks), reads typed values back as key/value pairs or table rows, and fills a template from stored values. It never sends or stores submitted data itself; your code does.
+
+Install: `npm install form-page-builder` (peer: react, react-dom >= 18). The full guide is README.md in this package; the types in dist/index.d.ts carry JSDoc for every prop and function.
+
+## Components
+- `FormBuilder` (default export): editor and preview. Props and `features` toggles are in README "Props" and "Features". Pass a `ref` to get a `FormBuilderHandle`.
+- `FormViewer` (also from `form-page-builder/viewer`, server-safe): read-only renderer of a saved document.
+
+## Which function for which job
+- Save or load a whole form or page (layout + values): `ref.getDocument()`, `ref.loadDocument(doc)`, prop `initialDocument`.
+- Only the typed values, keyed by field id: `ref.getValues()` or `collectDocumentValues(doc)` -> `{ fieldId: rawValue }`.
+- Table rows or CSV (labels, option labels instead of option codes, Yes/No, empty as ""): `ref.getEntries(language?)` or `collectDocumentEntries(doc, language?, strings?)` -> `{ id, label, value }[]`.
+- Show a stored record in the template's layout: `applyDocumentValues(template, values)` -> `FormDocument` (inverse of `collectDocumentValues`).
+- Read a bilingual label or title: `localizedText(value, language)`.
+- Keep the draft in memory or on your server: `storage={createMemoryStorage()}` or your own `StorageAdapter` (`get`/`set`/`delete`).
+- Company template library with roles: `features.templates = { manage, delete, max }`.
+- Warn about unsaved edits: prop `onChange({ dirty })` and `ref.markSaved()`.
+
+## Rules that are easy to get wrong
+- Field `id` is the key for every values function. It survives label edits; never key by label.
+- Select, radio and checkbox-group fields store the option `value` (a code), not its label. Use `getEntries` for labels.
+- A field's typed value lives in its `defaultValue`. A filled document and a template have the same shape.
+- `applyDocumentValues` ignores unknown ids and wrong-shaped values, and keeps the template default for fields missing from `values`. Content blocks (paragraph, image, button) never hold values.
+- `initialDocument` is read on mount. Change the component `key` or call `loadDocument` to switch records.
+- `features` hides UI; it is not permission enforcement.
+- CSV from user text: quote cells containing `,` `"` or newlines, prefix cells starting with `=`, `+`, `-`, `@` with `'`, and start the file with `\ufeff` for Excel.
+
+## Patterns (README "Recipes")
+1. Landing or content page: builder, store `getDocument()`, render with `FormViewer`.
+2. One template, many records: store the layout once, `getValues()` per record, `applyDocumentValues` to reload.
+3. Table and CSV across all records: header from the template, cells from each record via `collectDocumentEntries`.
+4. Company templates with roles.
+5. Unsaved-changes warning.
+6. Moving old full-document records to values-only (read both shapes, write the new one).
+7. Fill-only form (locked structure, Preview mode).
+
+## Links
+- Live demo: https://mainsolutioncoltd.github.io/form-page-builder/
+- Source: https://github.com/MainSolutionCoLtd/form-page-builder

@@ -224,9 +224,13 @@ export interface Theme {
 export type ThemeOverrides = Partial<Omit<Theme, "layout">> & { layout?: Partial<ThemeLayout> };
 
 // --- storage adapter (pluggable persistence) ---
+/** Persistence backend for the builder's draft and Templates. Keys are `DRAFT_KEY`, `INDEX_KEY` and `formKey(id)`; values are JSON strings. All three calls may be async or reject (the UI shows an error). */
 export interface StorageAdapter {
+  /** The stored string for `key`, or `null` when there is none. */
   get(key: string): Promise<string | null>;
+  /** Create or overwrite `key`. */
   set(key: string, value: string): Promise<void>;
+  /** Remove `key`; removing a missing key is fine. */
   delete(key: string): Promise<void>;
 }
 
@@ -247,6 +251,13 @@ export interface SubmitPayload {
 }
 
 // --- imperative ref handle (programmatic integration) ---
+export interface ValueEntry {
+  id: string;
+  label: string;
+  /** Display text: option labels instead of option values, Yes/No for booleans, "" when empty. */
+  value: string;
+}
+
 export interface FormBuilderHandle {
   /** The current document, fully resolved (same shape as the "View JSON" export). */
   getDocument(): FormDocument;
@@ -254,6 +265,10 @@ export interface FormBuilderHandle {
   loadDocument(doc: FormDocument): void;
   /** Treat the current document as saved: it becomes the baseline `onChange` compares against, and `dirty` goes false. */
   markSaved(): void;
+  /** Flat `fieldId -> raw value` for every fillable field (same shape as `SubmitPayload.all`) — no layout, theme or labels. Works in Build and Preview, without a submit button. */
+  getValues(): Record<string, unknown>;
+  /** Ordered `{ id, label, value }` per fillable field with display text (option labels, Yes/No, "" when empty) — for tables and CSV. `language` defaults to the builder's current one. */
+  getEntries(language?: string): ValueEntry[];
   /** Convenience for `JSON.stringify(getDocument())`. */
   exportJson(): string;
   /** The current document as a portable `FormTemplate` — pass to another builder's `loadTemplate()` or persist it. */
@@ -287,9 +302,9 @@ export interface FormBuilderFeatures {
   formTitle?: boolean;
   /**
    * Templates library. `true` (default) = full CRUD + toolbar "Save"; `false` = hidden.
-   * `{ manage: false }` = pick-and-apply only (no save/overwrite/delete). `{ max }` caps the count (default 5).
+   * `{ manage: false }` = pick-and-apply only (no save/overwrite/delete). `{ delete: false }` keeps save/overwrite but removes the delete button. `{ max }` caps the count (default 5).
    */
-  templates?: boolean | { manage?: boolean; max?: number };
+  templates?: boolean | { manage?: boolean; delete?: boolean; max?: number };
   /** "Copy template" / "Paste template" icons by "View JSON"; paste enables once another instance copies. Default true. */
   templateClipboard?: boolean;
   /** "New Form" reset button. Default true. */
@@ -334,12 +349,17 @@ export interface FormBuilderProps {
   language?: string;
   /** Fires when the user picks a language with the builder's own switcher (not when the `language` prop changes). */
   onLanguageChange?: (code: string) => void;
+  /** Languages the builder offers, `{ code, label }[]` (default EN/JA). Add a code here, then supply its text through `strings` and `chrome`; anything untranslated falls back to English. */
   languages?: LanguageOption[];
+  /** Text end users see in Preview (validation messages, Yes/No, the submitted summary), keyed by language code. Partial is fine: missing keys keep the built-in text. */
   strings?: Record<string, Partial<StringsShape>>;
+  /** The builder's own UI text (buttons, inspector labels, template dialogs), keyed by language code. Partial is fine: missing keys keep the built-in text. */
   chrome?: Record<string, Partial<ChromeShape>>;
   /** Independently toggle UI surfaces on/off — full-featured by default. See `FormBuilderFeatures`. */
   features?: FormBuilderFeatures;
+  /** Where the builder keeps its draft and Templates library. Default: `localStorageAdapter` (browser only). Use `createMemoryStorage()` when your server is the source of truth, or write your own adapter to save through your API. */
   storage?: StorageAdapter;
+  /** Called when a Submit-action Button block in Preview is clicked and validation passes. The package never sends or stores the values itself; for values without a button, use `getValues()` on the ref. */
   onSubmit?: (payload: SubmitPayload) => void;
   /** Seeds the builder with this document on mount instead of the autosaved draft — e.g. a template fetched from your own backend. */
   initialDocument?: FormDocument;

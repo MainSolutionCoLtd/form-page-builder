@@ -45,6 +45,21 @@ describe("features.templates", () => {
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
 
+  it("hides delete but keeps Save when features.templates.delete is false", async () => {
+    const storage = createMemoryStorage();
+    await seedTemplate(storage, "tpl_1", "Company Default");
+    const user = userEvent.setup();
+
+    render(<FormBuilder storage={storage} features={{ templates: { delete: false } }} />);
+    await screen.findByLabelText("Form title");
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Templates/ }));
+    expect(await screen.findByText("Company Default")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
   it("in pick-and-apply mode, the library lists templates with an Apply action and no delete", async () => {
     const storage = createMemoryStorage();
     await seedTemplate(storage, "tpl_1", "Company Default");

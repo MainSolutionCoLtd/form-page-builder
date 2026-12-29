@@ -13,6 +13,7 @@ import { themeVars } from "./lib/resolveTheme";
 import { localStorageAdapter } from "./lib/storage/localStorageAdapter";
 import { DOCUMENT_VERSION, migrateDocument } from "./lib/migrate";
 import { parseTemplate, TEMPLATE_FORMAT } from "./lib/template";
+import { collectDocumentEntries, collectDocumentValues } from "./lib/collectSubmission";
 import { resolveFeatures } from "./lib/features";
 import { useTheme } from "./hooks/useTheme";
 import { useFormDocument } from "./hooks/useFormDocument";
@@ -88,6 +89,7 @@ const FormBuilder = forwardRef<FormBuilderHandle, FormBuilderProps>(function For
     autosave: features.autosave,
     templateMax: features.templates.max,
     templateManage: features.templates.manage,
+    templateDelete: features.templates.canDelete,
     language,
     chrome,
     document: { title: doc.title, themeOverrides, sections: doc.sections },
@@ -144,12 +146,14 @@ const FormBuilder = forwardRef<FormBuilderHandle, FormBuilderProps>(function For
   useImperativeHandle(ref, () => ({
     getDocument: () => jsonDoc,
     exportJson: () => jsonString,
+    getValues: () => collectDocumentValues(jsonDoc),
+    getEntries: (lang) => collectDocumentEntries(jsonDoc, lang ?? language, lang && lang !== language ? undefined : strings),
     loadDocument: (raw) => { applyDocument(migrateDocument(raw)); },
     markSaved: () => { baseline.current = jsonString; if (lastDirty.current) { lastDirty.current = false; onChange?.({ dirty: false }); } },
     getTemplate: () => ({ __fpb: "template", v: TEMPLATE_FORMAT, document: jsonDoc }),
     loadTemplate: (input) => applyDocument(parseTemplate(typeof input === "string" ? input : JSON.stringify(input))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [jsonDoc, jsonString]);
+  }), [jsonDoc, jsonString, language, strings.yes, strings.no]);
 
   // Content blocks don't count toward `features.maxFields`.
   const fieldCount = doc.sections.reduce((n, s) => n + s.fields.filter((f) => !getMeta(f.type).isContent).length, 0);
@@ -293,6 +297,7 @@ const FormBuilder = forwardRef<FormBuilderHandle, FormBuilderProps>(function For
           savedForms={persistence.savedForms}
           currentFormId={persistence.currentFormId}
           manage={features.templates.manage}
+          canDelete={features.templates.canDelete}
           templateState={persistence.templateState}
           onOpen={async (id) => { if (await persistence.loadForm(id)) setShowLibrary(false); }}
           onDelete={persistence.deleteForm}
