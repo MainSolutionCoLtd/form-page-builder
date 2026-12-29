@@ -298,9 +298,9 @@ export interface FormBuilderFeatures {
   formTitle?: boolean;
   /**
    * Templates library. `true` (default) = full CRUD + toolbar "Save"; `false` = hidden.
-   * `{ manage: false }` = pick-and-apply only (no save/overwrite/delete). `{ max }` caps the count (default 5).
+   * `{ manage: false }` = pick-and-apply only (no save/overwrite/delete). `{ delete: false }` keeps save/overwrite but removes the delete button. `{ max }` caps the count (default 5).
    */
-  templates?: boolean | { manage?: boolean; max?: number };
+  templates?: boolean | { manage?: boolean; delete?: boolean; max?: number };
   /** "Copy template" / "Paste template" icons by "View JSON"; paste enables once another instance copies. Default true. */
   templateClipboard?: boolean;
   /** "New Form" reset button. Default true. */

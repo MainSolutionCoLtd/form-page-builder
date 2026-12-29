@@ -89,6 +89,7 @@ const FormBuilder = forwardRef<FormBuilderHandle, FormBuilderProps>(function For
     autosave: features.autosave,
     templateMax: features.templates.max,
     templateManage: features.templates.manage,
+    templateDelete: features.templates.canDelete,
     language,
     chrome,
     document: { title: doc.title, themeOverrides, sections: doc.sections },
@@ -296,6 +297,7 @@ const FormBuilder = forwardRef<FormBuilderHandle, FormBuilderProps>(function For
           savedForms={persistence.savedForms}
           currentFormId={persistence.currentFormId}
           manage={features.templates.manage}
+          canDelete={features.templates.canDelete}
           templateState={persistence.templateState}
           onOpen={async (id) => { if (await persistence.loadForm(id)) setShowLibrary(false); }}
           onDelete={persistence.deleteForm}

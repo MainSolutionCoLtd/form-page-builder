@@ -13,6 +13,8 @@ export interface UsePersistenceArgs {
   templateMax: number;
   /** false = pick-and-apply only (no create/overwrite/delete). */
   templateManage: boolean;
+  /** false = no delete, even when `templateManage` is on. */
+  templateDelete: boolean;
   language: string;
   chrome: ChromeShape;
   document: DocumentFields;
@@ -41,7 +43,7 @@ export interface SaveAsPrompt {
  * Both effects live here because the load effect's `hasLoadedOnce` ref gates the autosave one.
  */
 export function usePersistence({
-  storage, autosave, templateMax, templateManage, language, chrome, document, initialDocument, onLoadDocument, onLoadThemeOverrides, onTitleChange, onNewForm, onTemplateChange, ensureActiveSection,
+  storage, autosave, templateMax, templateManage, templateDelete, language, chrome, document, initialDocument, onLoadDocument, onLoadThemeOverrides, onTitleChange, onNewForm, onTemplateChange, ensureActiveSection,
 }: UsePersistenceArgs) {
   const [currentFormId, setCurrentFormId] = useState<string | null>(null);
   const [loadingDraft, setLoadingDraft] = useState(true);
@@ -228,7 +230,7 @@ export function usePersistence({
   }
 
   async function deleteForm(id: string) {
-    if (!templateManage) return;
+    if (!templateManage || !templateDelete) return;
     const removed = savedForms.find((f) => f.id === id);
     setTemplateState("loading");
     try {

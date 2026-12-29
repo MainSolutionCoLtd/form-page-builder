@@ -6,6 +6,8 @@ export interface ResolvedTemplates {
   enabled: boolean;
   /** false = pick-and-apply only. */
   manage: boolean;
+  /** false = templates can be opened and saved but not deleted. */
+  canDelete: boolean;
   max: number;
 }
 
@@ -35,7 +37,7 @@ export interface ResolvedFeatures {
 export const DEFAULT_FEATURES: ResolvedFeatures = {
   naming: true,
   formTitle: false,
-  templates: { enabled: true, manage: true, max: DEFAULT_MAX_TEMPLATES },
+  templates: { enabled: true, manage: true, canDelete: true, max: DEFAULT_MAX_TEMPLATES },
   templateClipboard: true,
   newForm: true,
   autosave: true,
@@ -54,9 +56,10 @@ export const DEFAULT_FEATURES: ResolvedFeatures = {
 };
 
 function resolveTemplates(t: FormBuilderFeatures["templates"]): ResolvedTemplates {
-  if (t === false) return { enabled: false, manage: false, max: DEFAULT_MAX_TEMPLATES };
-  if (t === undefined || t === true) return { enabled: true, manage: true, max: DEFAULT_MAX_TEMPLATES };
-  return { enabled: true, manage: t.manage ?? true, max: t.max ?? DEFAULT_MAX_TEMPLATES };
+  if (t === false) return { enabled: false, manage: false, canDelete: false, max: DEFAULT_MAX_TEMPLATES };
+  if (t === undefined || t === true) return { enabled: true, manage: true, canDelete: true, max: DEFAULT_MAX_TEMPLATES };
+  const manage = t.manage ?? true;
+  return { enabled: true, manage, canDelete: manage && (t.delete ?? true), max: t.max ?? DEFAULT_MAX_TEMPLATES };
 }
 
 export function resolveFeatures(features?: FormBuilderFeatures): ResolvedFeatures {
